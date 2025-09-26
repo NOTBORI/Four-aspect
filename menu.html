@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Asosiy Menyu</title>
+  <style>
+    :root {
+      --primary: #667eea;
+      --accent: #764ba2;
+      --bg: #ffffff;
+      --text: #333333;
+      --radius: 15px;
+      --shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      padding: 1rem;
+      animation: fadeIn 1s ease-in;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .menu {
+      background: var(--bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 2rem;
+      width: 100%;
+      max-width: 350px;
+      text-align: center;
+      animation: scaleIn 0.5s ease-out;
+    }
+
+    @keyframes scaleIn {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    h2 {
+      color: var(--accent);
+      margin-bottom: 1.5rem;
+    }
+
+    .menu a {
+      display: block;
+      background-color: var(--primary);
+      color: white;
+      text-decoration: none;
+      padding: 1rem;
+      margin: 0.7rem 0;
+      border-radius: var(--radius);
+      transition: background 0.3s ease, transform 0.2s;
+      font-size: 1.1rem;
+    }
+
+    .menu a:hover {
+      background-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    @media (max-width: 400px) {
+      .menu {
+        padding: 1.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="menu">
+    <h2>Menu</h2>
+    <a href="davomat.html">📅 Davomat</a>
+    <a href="tolov.html">💳 To'lov</a>
+    <a href="javoblar.html">🏦 To‘lov va harajatlar</a>
+  </div>
+</body>
+</html>

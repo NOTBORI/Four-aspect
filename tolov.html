@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>💰 Oylik To‘lovlar (O‘quvchilarga ulanadi)</title>
+  <style>
+    :root {
+      --primary: #28c76f;
+      --accent: #009688;
+      --radius: 12px;
+      --shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", sans-serif; }
+    body {
+      margin: 0; padding: 24px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff; min-height: 100vh;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; }
+    h1 { text-align: center; margin-bottom: 18px; }
+    .summary, .summary2 {
+      background-color: #ffffff; color: #333; padding: 12px;
+      border-radius: var(--radius); box-shadow: var(--shadow);
+      font-weight: 700; margin-bottom: 18px; width: 300px;
+    }
+    .summery3 { justify-content: space-between; display: flex; gap: 12px; }
+    .student-card {
+      background: #fff; color: #333; border-radius: 12px;
+      padding: 12px; box-shadow: var(--shadow); margin-bottom: 12px;
+    }
+    .student-header {
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .student-meta { font-size: 0.95rem; color: #555; margin-top: 6px; }
+    .progress-bar {
+      background: #eee; height: 12px; border-radius: 8px;
+      overflow: hidden; margin-top: 10px;
+    }
+    .progress { height: 100%; background: var(--primary); width: 0; transition: width .3s; }
+    .btn {
+      background: var(--primary); color: #fff; border: none;
+      padding: 8px 10px; border-radius: 10px; cursor: pointer;
+      font-weight: 700; margin-left: 6px;
+    }
+    .paid-label {
+      color: green; font-weight: bold; margin-left: 12px;
+    }
+    .top-bar button {
+      padding: 0.5rem 1rem; border: none; border-radius: var(--radius);
+      background-color: #fff; color: var(--primary); font-weight: bold;
+      cursor: pointer; transition: 0.3s ease; margin-right: 100%;
+    }
+    .top-bar button:hover { background-color: var(--accent); color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <button onclick="location.href='menu.html'">📋 Menuga</button>
+  </div>
+
+  <div class="wrap">
+    <h1>💳 Oylik To‘lovlar — O‘quvchilarga ulanadi</h1>
+
+    <div id="noGroupMsg" class="msg" style="display:none;">
+      Guruh topilmadi. Iltimos avval guruhni tanlang.
+    </div>
+
+    <div id="mainArea" style="display:none;">
+      <div class="summery3">
+        <div class="summary">✅ Jami to‘langan: <span id="totalPaid">0</span> so‘m</div>
+        <div class="summary2">❌ Jami to‘lanmagan: <span id="totalUnpaid">0</span> so‘m</div>
+      </div>
+
+      <div style="background:#fff;color:#333;padding:10px;border-radius:10px;margin-bottom:12px;">
+        📅 Ushbu oyda darslar soni: <span id="lessonCount">0</span> ta
+        (Har dars uchun: <span id="perLesson">0</span> so‘m)
+      </div>
+
+      <div id="studentList"></div>
+    </div>
+  </div>
+<script>
+  // 📌 Guruhlarni olish
+  const groups = JSON.parse(localStorage.getItem('groups')) || [];
+  const groupId = parseInt(localStorage.getItem('selectedGroupId'));
+  const groupIndex = groups.findIndex(g => g.id === groupId);
+
+  // 📌 HTML elementlar
+  const mainArea = document.getElementById('mainArea');
+  const noGroupMsg = document.getElementById('noGroupMsg');
+  const studentList = document.getElementById('studentList');
+  const totalPaidEl = document.getElementById('totalPaid');
+  const totalUnpaidEl = document.getElementById('totalUnpaid');
+  const lessonCountEl = document.getElementById('lessonCount');
+  const perLessonEl = document.getElementById('perLesson');
+
+  if (groupIndex === -1) {
+    noGroupMsg.style.display = 'block';
+  } else {
+    const group = groups[groupIndex];
+    if (!group.students) group.students = [];
+    if (!group.payments) group.payments = {};
+
+    mainArea.style.display = 'block';
+
+    // 📅 Sana
+    const today = new Date();
+    const currentMonth = today.getMonth() + 1;
+    const currentYear = today.getFullYear();
+
+    // 📌 Qarzdorlikni yangi oyga o‘tkazish
+    function carryOverDebts() {
+      for (const student of group.students) {
+        let info = group.payments[student] || {
+          paid: 0, missed: 0, monthlyFee: 0, history: [], lastUpdate: null
+        };
+
+        if (!info.history) info.history = [];
+        if (!info.lastUpdate) info.lastUpdate = `${currentMonth}/${currentYear}`;
+
+        const [lastMonth, lastYear] = info.lastUpdate.split('/').map(Number);
+
+        if (lastMonth !== currentMonth || lastYear !== currentYear) {
+          let remaining = Math.max(info.monthlyFee - info.paid, 0);
+          if (remaining > 0) {
+            info.monthlyFee += remaining; // qarzdorlikni yangi oylikka qo‘shish
+          }
+          info.paid = 0;     
+          info.missed = 0;   
+          info.lastUpdate = `${currentMonth}/${currentYear}`;
+        }
+        group.payments[student] = info;
+      }
+      saveGroup();
+    }
+
+    // 📌 Haftada 3 ta dars → oy bo‘yicha darslar soni
+    function lessonsCount() {
+      const year = today.getFullYear();
+      const month = today.getMonth();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      let count = 0;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const day = new Date(year, month, d).getDay();
+        if ([1, 3, 5].includes(day)) count++;
+      }
+      return count;
+    }
+
+    function saveGroup() {
+      groups[groupIndex] = group;
+      localStorage.setItem('groups', JSON.stringify(groups));
+    }
+
+    // 📌 Kelmagan darslarni hisoblash
+    function calculateRemaining(info, lessons) {
+      const perLesson = info.monthlyFee && lessons ? (info.monthlyFee / lessons) : 0;
+      const penalty = (info.missed || 0) * perLesson;
+      const remaining = Math.max(info.monthlyFee - info.paid - penalty, 0);
+      return { perLesson, penalty, remaining };
+    }
+
+    // 📌 O‘quvchilarni chiqarish
+    function render() {
+      studentList.innerHTML = '';
+      let totalPaid = 0, totalUnpaid = 0;
+      const lessons = lessonsCount();
+
+      group.students.forEach(name => {
+        const info = group.payments[name] || { paid: 0, missed: 0, monthlyFee: 0, history: [] };
+        if (!info.history) info.history = [];
+
+        const { perLesson, penalty, remaining } = calculateRemaining(info, lessons);
+
+        totalPaid += info.paid;
+        totalUnpaid += remaining;
+
+        const percent = info.monthlyFee 
+          ? Math.min((info.paid / (info.monthlyFee - penalty)) * 100, 100) 
+          : 0;
+
+        const card = document.createElement('div');
+        card.className = 'student-card';
+        card.innerHTML = `
+          <div class="student-header">
+            <div><strong>${escapeHtml(name)}</strong></div>
+            <div>
+              ${remaining === 0 && info.monthlyFee > 0 
+                ? `<span class="paid-label">✅ To‘landi</span>` 
+                : `<strong>Oylik: ${info.monthlyFee ? info.monthlyFee.toLocaleString() : '❌ kiritilmagan'} so'm</strong>`}
+            </div>
+          </div>
+          <div class="student-meta">
+            Kunlik: <strong>${perLesson ? Math.round(perLesson).toLocaleString() : 0}</strong> so'm  
+            | To'langan: <strong>${info.paid.toLocaleString()}</strong> so'm  
+            | kelmagan(- so'm): <strong>${penalty.toLocaleString()}</strong> so'm  
+            | Qolgan: <strong>${remaining.toLocaleString()}</strong> so'm
+          </div>
+          <div class="progress-bar"><div class="progress" style="width:${percent}%"></div></div>
+          <div style="margin-top:10px; text-align:right;">
+            ${info.monthlyFee === 0 
+              ? `<button class="btn" onclick="setStudentFee('${escapeJs(name)}')">💵 Oylik summasini kiriting</button>` 
+              : (remaining > 0 
+                  ? `<button class="btn" onclick="addPayment('${escapeJs(name)}')">➕ To‘lov qo‘shish</button>` 
+                  : ``)}
+            <button class="btn" onclick="showPaymentInfo('${escapeJs(name)}')">ℹ️ Maʼlumot</button>
+          </div>
+        `;
+        studentList.appendChild(card);
+      });
+
+      totalPaidEl.textContent = totalPaid.toLocaleString();
+      totalUnpaidEl.textContent = totalUnpaid.toLocaleString();
+      lessonCountEl.textContent = lessons;
+      perLessonEl.textContent = lessons ? Math.round(totalUnpaid / lessons).toLocaleString() : 0;
+
+      // 🔗 Jami to‘langan summani umumiy payments ga ham yozamiz
+      localStorage.setItem("totalPaid", totalPaid);
+    }
+
+    // 📌 Oylik summani belgilash
+    window.setStudentFee = function(name) {
+      const valStr = prompt(`${name} uchun oylik summani kiriting:`);
+      if (!valStr) return;
+      const val = parseInt(valStr.replace(/\s+/g, ''), 10);
+      if (!val || val <= 0) { alert('Iltimos, to‘g‘ri son kiriting.'); return; }
+      if (!group.payments[name]) group.payments[name] = { paid: 0, missed: 0, monthlyFee: 0, history: [], lastUpdate: null };
+      group.payments[name].monthlyFee = val;
+      saveGroup();
+      render();
+    };
+
+    // 📌 To‘lov qo‘shish
+    window.addPayment = function(name) {
+      if (!group.payments[name] || !group.payments[name].monthlyFee) {
+        alert("Avval oylik summasini kiriting!");
+        return;
+      }
+      const amountStr = prompt(`${name} qancha to‘ladi? (faqat raqam):`);
+      if (!amountStr) return;
+      const amount = parseInt(amountStr.replace(/\s+/g, ''), 10);
+      if (!amount || amount <= 0) { alert('To‘g‘ri summa kiriting'); return; }
+
+      if (!group.payments[name].history) group.payments[name].history = [];
+
+      group.payments[name].paid += amount;
+
+      const now = new Date();
+      group.payments[name].history.push({
+        amount: amount,
+        date: now.toLocaleString(),
+        month: now.getMonth() + 1,
+        year: now.getFullYear()
+      });
+
+      saveGroup();
+      render();
+
+      // 🔗 Global payments massiviga ham yozamiz
+      let globalPayments = JSON.parse(localStorage.getItem("payments")) || [];
+      globalPayments.push({
+        student: name,
+        amount: amount,
+        type: "foyda",
+        date: now.toISOString()
+      });
+      localStorage.setItem("payments", JSON.stringify(globalPayments));
+    };
+
+    // 📌 Kelmadi tugmasi (toggle rejimi)
+    window.toggleMissed = function(name) {
+      if (!group.payments[name] || !group.payments[name].monthlyFee) {
+        alert("Avval oylik summasini kiriting!");
+        return;
+      }
+      if (!group.payments[name]._isMissed) {
+        group.payments[name]._isMissed = true;
+        group.payments[name].missed = (group.payments[name].missed || 0) + 1;
+      } else {
+        group.payments[name]._isMissed = false;
+        group.payments[name].missed = Math.max((group.payments[name].missed || 1) - 1, 0);
+      }
+      saveGroup();
+      render();
+    };
+
+    // 📌 To‘lov maʼlumotlarini ko‘rsatish
+    window.showPaymentInfo = function(name) {
+      const info = group.payments[name];
+      if (!info || !info.history || info.history.length === 0) {
+        alert(`${name} hali to‘lov qilmagan.`);
+        return;
+      }
+
+      let text = `📋 ${name} to‘lovlari:\n\n`;
+      info.history.forEach((h, i) => {
+        text += `${i+1}) ${h.amount.toLocaleString()} so‘m — ${h.date} (${h.month}/${h.year})\n`;
+      });
+
+      alert(text);
+    };
+
+    // 📌 Xavfsizlik funksiyalari
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+      }[c]));
+    }
+    function escapeJs(s) {
+      return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    carryOverDebts();
+    render();
+  }
+</script>
+
+
+
+
+</body>
+</html>

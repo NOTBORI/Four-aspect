@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>O‘quvchi Ma’lumoti</title>
+  <style>
+    :root {
+      --primary: #667eea;
+      --accent: #764ba2;
+      --radius: 16px;
+      --shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+    body {
+      margin: 0; padding: 2rem;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: white; display: flex;
+      justify-content: center; align-items: center;
+      min-height: 100vh;
+      animation: fadeIn 0.8s ease-in-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .card {
+      background: white; color: #333;
+      padding: 2rem; border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      width: 100%; max-width: 420px;
+      animation: slideIn 0.8s ease-in-out;
+    }
+    @keyframes slideIn {
+      from { transform: translateY(40px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    h2 { color: var(--primary); text-align: center; }
+    .info, .form { margin-top: 1.5rem; }
+    .info p { margin: 0.5rem 0; font-size: 1.05rem; }
+    input {
+      width: 100%; padding: 0.6rem;
+      margin-top: 0.5rem; margin-bottom: 1rem;
+      border-radius: var(--radius); border: 1px solid #ccc;
+      font-size: 1rem;
+    }
+    button {
+      background-color: var(--primary);
+      color: white;
+      padding: 0.6rem 1.2rem;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.3s ease;
+      display: block;
+      margin: 1rem auto 0;
+    }
+    button:hover {
+      background-color: var(--accent);
+      transform: scale(1.05);
+    }
+    .back-btn {
+      position: absolute;
+      top: 20px; left: 20px;
+      background: white;
+      color: var(--primary);
+      padding: 8px 16px;
+      border-radius: var(--radius);
+      font-weight: bold;
+      border: none;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    .back-btn:hover {
+      background-color: var(--primary);
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <button class="back-btn" onclick="location.href='davomatodam.html'">⬅ Orqaga</button>
+
+  <div class="card">
+    <h2>📖 O‘quvchi Ma’lumoti</h2>
+    <div class="info" id="studentInfo"></div>
+
+    <div class="form" id="infoForm" style="display: none;">
+      <input type="text" id="phone" placeholder="📞 Telefon raqami" required />
+      <input type="text" id="parent" placeholder="👨‍👩‍👧 Ota yoki ona ismi" required />
+      <button onclick="saveInfo()">💾 Saqlash</button>
+    </div>
+  </div>
+
+  <script>
+    const studentName = localStorage.getItem('selectedStudentName');
+    const groupId = parseInt(localStorage.getItem('selectedGroupId'));
+    const allGroups = JSON.parse(localStorage.getItem('groups')) || [];
+    const group = allGroups.find(g => g.id === groupId);
+    const infoBox = document.getElementById('studentInfo');
+    const formBox = document.getElementById('infoForm');
+
+    if (!group || !studentName) {
+      infoBox.innerHTML = "<p style='color:red;'>❌ Ma’lumot topilmadi</p>";
+    } else {
+      if (!group.studentDetails) group.studentDetails = {};
+      const data = group.studentDetails[studentName];
+
+      infoBox.innerHTML = `<p><strong>👤 Ismi:</strong> ${studentName}</p>`;
+
+      if (!data || !data.phone) {
+        const btn = document.createElement("button");
+        btn.textContent = "📥 Ma’lumot kiritish";
+        btn.onclick = () => {
+          btn.style.display = "none";
+          formBox.style.display = "block";
+        };
+        infoBox.appendChild(btn);
+      } else {
+        infoBox.innerHTML += `
+          <p><strong>📞 Telefon:</strong> ${data.phone}</p>
+          <p><strong>👨‍👩‍👧 Ota yoki ona ismi:</strong> ${data.parent}</p>
+        `;
+      }
+    }
+
+    function saveInfo() {
+      const phone = document.getElementById("phone").value.trim();
+      const parent = document.getElementById("parent").value.trim();
+
+      if (!phone || !parent) {
+        return alert("❗ Telefon raqami va ota/yoki ona ismini to‘ldiring.");
+      }
+
+      if (!group.studentDetails) group.studentDetails = {};
+      group.studentDetails[studentName] = { phone, parent };
+
+      const idx = allGroups.findIndex(g => g.id === groupId);
+      allGroups[idx] = group;
+      localStorage.setItem("groups", JSON.stringify(allGroups));
+
+      location.reload();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,243 @@
+<!-- guruh-qoshish.html -->
+<!DOCTYPE html>
+<html lang="uz">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yangi Guruh Qo‘shish</title>
+  <style>
+    :root {
+      --primary: #667eea;
+      --accent: #764ba2;
+      --bg: #ffffff;
+      --radius: 16px;
+      --shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 2rem;
+      animation: fadeIn 1s ease-in;
+      position: relative;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .card {
+      background: var(--bg);
+      padding: 2rem;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      width: 90%;
+      max-width: 400px;
+      animation: slideUp 0.8s ease-in-out;
+    }
+
+    @keyframes slideUp {
+      from {
+        transform: translateY(40px);
+        opacity: 0;
+      }
+
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    h2,
+    label {
+      color: var(--primary);
+    }
+
+    input,
+    select,
+    button {
+      width: 100%;
+      padding: 0.75rem;
+      margin-top: 0.5rem;
+      border-radius: var(--radius);
+      border: 1px solid #ccc;
+      font-size: 1rem;
+    }
+
+    button[type="submit"] {
+      background-color: var(--primary);
+      color: white;
+      font-weight: bold;
+      border: none;
+      cursor: pointer;
+      margin-top: 1rem;
+      transition: background 0.3s ease;
+    }
+
+    button[type="submit"]:hover {
+      background-color: var(--accent);
+    }
+
+    /* Orqaga tugmasi kichik va chapga yopishtirilgan */
+    .icon-back-btn {
+      position: fixed;
+      top: 15px;
+      left: 15px;
+      background: white;
+      border: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      color: var(--primary);
+      font-weight: bold;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      z-index: 999;
+      width: 100px;
+      padding: 10px;
+    }
+
+    .icon-back-btn:hover {
+      background-color: var(--primary);
+      color: white;
+    }
+
+    .icon-back-btn svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+      transition: transform 0.3s;
+    }
+
+    .icon-back-btn:hover svg {
+      transform: translateX(-3px);
+    }
+  </style>
+
+</head>
+
+<body>
+  <div class="btn-card">
+    <button class="icon-back-btn" onclick="location.href='davomat.html'">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+        <path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="1" fill="none" stroke-linecap="round"
+          stroke-linejoin="round" />
+      </svg>
+      Orqaga
+    </button>
+  </div>
+
+  <div class="card">
+    <h2>➕ Yangi Guruh Qo‘shish</h2>
+    <form onsubmit="saveGroup(event)">
+      <label>Guruh nomi (majburiy emas):</label>
+      <input type="text" id="groupName" placeholder="Gruh nomini kiriting " />
+
+
+      <label>O‘qituvchi:</label>
+      <input type="text" id="teacher" placeholder="Masalan: Sardor" required />
+
+      <label>Kurs:</label>
+      <input type="text" id="course" placeholder="Masalan: Ingliz tili" required />
+
+      <label>Level</label>
+      <input type="text" id="level" placeholder="Masalan:Beginner" required />
+
+      <label>Kunlari:</label>
+      <select id="days" required>
+        <option value="">Tanlang...</option>
+        <option value="Juft">Juft (Dushanba, Chorshanba, Juma)</option>
+        <option value="Toq">Toq (Seshanba, Payshanba, Shanba)</option>
+        <option value="Maxsus">Maxsus (foydalanuvchi kelishuviga qarab)</option>
+      </select>
+
+      <label>Soat:</label>
+      <input type="time" id="time" required />
+
+      <button type="submit">✅ Tayyor</button>
+    </form>
+
+  </div>
+
+ <script>
+  function saveGroup(event) {
+    event.preventDefault();
+
+    // Inputlardan qiymatlarni olish
+    const groupName = document.getElementById('groupName').value.trim();
+    const teacher = document.getElementById('teacher').value.trim();
+    const course = document.getElementById('course').value.trim();
+    const level = document.getElementById('level').value.trim();
+    const days = document.getElementById('days').value;
+    const time = document.getElementById('time').value;
+
+    // Majburiy maydonlarni tekshirish
+    if (!teacher || !course || !level || !days || !time) {
+      alert("Iltimos, barcha majburiy maydonlarni to‘ldiring!");
+      return;
+    }
+
+    // Sana olish
+    const today = new Date();
+    const formattedDate = today.toISOString().split("T")[0];
+
+   const group = {
+  id: Date.now(),
+  groupName: groupName || "Nomsiz guruh",
+  teacher,
+  course,
+  level,   // ✅ bu yerda level saqlanmoqda
+  days,
+  time,
+  students: [],
+  attendance: {},
+  startDate: formattedDate,
+  months: [
+    {
+      month: today.getMonth() + 1,
+      year: today.getFullYear(),
+      attendance: {}
+    }
+  ]
+};
+
+
+    // LocalStorage ga yozish
+    const groups = JSON.parse(localStorage.getItem("groups")) || [];
+    groups.push(group);
+    localStorage.setItem("groups", JSON.stringify(groups));
+
+    // Ushbu guruhni tanlangan qilib belgilash
+    localStorage.setItem("selectedGroupId", group.id);
+
+    // Davomat sahifasiga yo‘naltirish
+    window.location.href = "davomat.html";
+  }
+</script>
+
+</body>
+
+</html>
